@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>💌 Preguntita</title>
+  <style>
+    :root{
+      --bg1:#fff0f6;
+      --bg2:#f3f0ff;
+      --card:#ffffffcc;
+      --text:#1f1f1f;
+      --yes:#16a34a;
+      --no:#ef4444;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      display:grid;
+      place-items:center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+      background: radial-gradient(1200px 700px at 20% 10%, var(--bg1), transparent),
+                  radial-gradient(1200px 700px at 80% 90%, var(--bg2), transparent),
+                  linear-gradient(135deg, #fff, #fafafa);
+      overflow:hidden;
+    }
+    .card{
+      width:min(520px, 92vw);
+      padding:28px 22px;
+      border-radius:22px;
+      background:var(--card);
+      backdrop-filter: blur(10px);
+      border:1px solid #00000010;
+      box-shadow: 0 20px 60px #00000012;
+      text-align:center;
+      position:relative;
+    }
+    h1{margin:0 0 10px; font-size:clamp(22px, 3.6vw, 30px)}
+    p{margin:0 0 18px; opacity:.85}
+    .emoji{font-size:40px; margin-bottom:10px}
+    .btns{
+      display:flex;
+      gap:12px;
+      justify-content:center;
+      align-items:center;
+      margin-top:14px;
+      flex-wrap:wrap;
+      position:relative;
+      min-height:64px;
+    }
+    button{
+      border:none;
+      border-radius:999px;
+      padding:12px 18px;
+      font-size:16px;
+      cursor:pointer;
+      transition: transform .12s ease, filter .12s ease;
+      user-select:none;
+    }
+    button:active{transform:scale(.98)}
+    #yesBtn{
+      background: color-mix(in oklab, var(--yes), white 10%);
+      color:white;
+      font-weight:700;
+      box-shadow: 0 10px 26px color-mix(in oklab, var(--yes), transparent 70%);
+    }
+    #noBtn{
+      background: color-mix(in oklab, var(--no), white 8%);
+      color:white;
+      font-weight:700;
+      position:relative;
+    }
+    .toast{
+      position:absolute;
+      left:50%;
+      transform:translateX(-50%);
+      bottom: -16px;
+      background:#111827;
+      color:#fff;
+      padding:10px 12px;
+      border-radius:14px;
+      font-size:14px;
+      max-width:92%;
+      box-shadow:0 14px 40px #00000030;
+      opacity:0;
+      pointer-events:none;
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .toast.show{
+      opacity:1;
+      transform:translateX(-50%) translateY(-8px);
+    }
+
+    /* confetti hearts */
+    .heart{
+      position:fixed;
+      top:-20px;
+      font-size:18px;
+      animation: fall linear forwards;
+      opacity:.9;
+      filter: drop-shadow(0 6px 10px #00000022);
+      pointer-events:none;
+    }
+    @keyframes fall{
+      to{ transform: translateY(110vh) rotate(360deg); opacity:0.95; }
+    }
+
+    .result{
+      display:none;
+      margin-top:16px;
+      padding:14px 14px;
+      border-radius:16px;
+      background:#ffffffd9;
+      border:1px solid #00000010;
+    }
+    .result strong{display:block; font-size:18px}
+    .small{font-size:13px; opacity:.75; margin-top:6px}
+    a.copy{
+      display:inline-block;
+      margin-top:10px;
+      font-size:14px;
+      text-decoration:none;
+      padding:10px 14px;
+      border-radius:999px;
+      border:1px solid #00000018;
+      color:#111827;
+      background:#fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="card" id="card">
+    <div class="emoji">💘</div>
+    <h1 id="title">¿Querés ser mi San Valentín?</h1>
+    <p id="subtitle">Prometo: risas, algo rico y besos 😇</p>
+
+    <div class="btns" id="btnArea">
+      <button id="yesBtn">Sí 💖</button>
+      <button id="noBtn">No 😅</button>
+
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <div class="result" id="result">
+      <strong>¡Tee Amoo pipooo! 🥹💞</strong>
+      <div id="resultText">ahora sos oficialmente mi San Valentín.</div>
+      <div class="small">sacá captura y mandámela así se la respuesta 😌</div>
+      <a class="copy" href="#" id="copyMsg">Copiar mensajito para mandarte</a>
+    </div>
+  </div>
+
+  <script>
+    const noBtn = document.getElementById("noBtn");
+    const yesBtn = document.getElementById("yesBtn");
+    const toast = document.getElementById("toast");
+    const result = document.getElementById("result");
+    const resultText = document.getElementById("resultText");
+    const copyMsg = document.getElementById("copyMsg");
+    const title = document.getElementById("title");
+    const subtitle = document.getElementById("subtitle");
+    const card = document.getElementById("card");
+
+    // Personalizá acá si querés:
+    const SHE_NAME = ""; // ej: "Sofi"
+    const YOUR_PLAN = "Te invito a merendar/cenar/almorzar y después paseo 🫶"; // lo que quieras
+
+    if (SHE_NAME.trim()) title.textContent = `¿${SHE_NAME}, querés ser mi San Valentín?`;
+
+    const messages = [
+      "¿Segura? 🥺",
+      "Dale… pensalo bien 😌",
+      "Porque queres poner que no 💔",
+      "Olee",
+      "Última chance… ¿sí? 👀",
+      "No disponible: botón 'No' en mantenimiento 🛠️",
+      "Tranqui, no pasa nada… (sí pasa) 😵",
+      "Mirá que el 'Sí' viene con premio 🎁",
+      "Yo: 😔  Vos: apretando 'No' de nuevo",
+      "Ya fue, el universo quiere que digas 'Sí' ✨"
+    ];
+    let noCount = 0;
+
+    function showToast(text){
+      toast.textContent = text;
+      toast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(()=> toast.classList.remove("show"), 1200);
+    }
+
+    function moveNoButton(){
+      // Mover dentro del card, sin salirse
+      const rect = card.getBoundingClientRect();
+      const btnRect = noBtn.getBoundingClientRect();
+      const padding = 18;
+
+      const maxX = rect.width - btnRect.width - padding;
+      const maxY = 140; // zona de botones
+      const x = Math.max(padding, Math.random() * maxX);
+      const y = Math.max(10, Math.random() * maxY);
+
+      noBtn.style.position = "absolute";
+      noBtn.style.left = x + "px";
+      noBtn.style.top = (card.querySelector(".btns").offsetTop + y) + "px";
+    }
+
+    // Escapar cuando se acerca el mouse (PC)
+    noBtn.addEventListener("mouseenter", () => {
+      noCount++;
+      showToast(messages[Math.min(noCount-1, messages.length-1)]);
+      moveNoButton();
+      // Hacer el Sí un poquito más grande cada vez (sutil, gracioso)
+      const scale = 1 + Math.min(noCount, 8) * 0.06;
+      yesBtn.style.transform = `scale(${scale})`;
+    });
+
+    // En celular: escapar al tocar
+    noBtn.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      noCount++;
+      showToast(messages[Math.min(noCount-1, messages.length-1)]);
+      moveNoButton();
+      const scale = 1 + Math.min(noCount, 8) * 0.06;
+      yesBtn.style.transform = `scale(${scale})`;
+    }, {passive:false});
+
+    function confettiHearts(){
+      const hearts = ["💖","💘","💝","💕","💗","💞","❤️"];
+      for (let i=0; i<60; i++){
+        const el = document.createElement("div");
+        el.className = "heart";
+        el.textContent = hearts[Math.floor(Math.random()*hearts.length)];
+        el.style.left = Math.random()*100 + "vw";
+        el.style.animationDuration = (2.2 + Math.random()*2.2) + "s";
+        el.style.fontSize = (14 + Math.random()*18) + "px";
+        el.style.transform = `translateY(-20px) rotate(${Math.random()*360}deg)`;
+        document.body.appendChild(el);
+        setTimeout(()=> el.remove(), 5000);
+      }
+    }
+
+    yesBtn.addEventListener("click", () => {
+      confettiHearts();
+      result.style.display = "block";
+      subtitle.textContent = "Perfecto, ya me alegraste el día 😭💞";
+      resultText.textContent = YOUR_PLAN;
+      showToast("¡SÍÍÍ! 🥳💘");
+      // desactivar el no
+      noBtn.style.display = "none";
+      yesBtn.textContent = "Confirmado ✅💖";
+      yesBtn.disabled = true;
+      yesBtn.style.filter = "saturate(1.1)";
+    });
+
+    copyMsg.addEventListener("click", async (e) => {
+      e.preventDefault();
+      const msg = `Aceptaste ser mi San Valentín 😌💘 ${YOUR_PLAN}`;
+      try{
+        await navigator.clipboard.writeText(msg);
+        showToast("Copiado ✅");
+      }catch{
+        showToast("No pude copiar 😅 (copialo a mano)");
+      }
+    });
+
+    // Colocar bien el botón no al inicio (por si cambia el layout)
+    window.addEventListener("resize", () => {
+      noBtn.style.position = "relative";
+      noBtn.style.left = "auto";
+      noBtn.style.top = "auto";
+    });
+  </script>
+</body>
+</html>
